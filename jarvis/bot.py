@@ -510,6 +510,9 @@ def main() -> None:
     app.add_handler(MessageHandler(filters.VOICE, bot.on_voice))
     app.add_handler(MessageHandler(FILE_FILTER, bot.on_file))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.on_text))
+    if settings.port:
+        from . import health
+        health.start(settings.port)
     log.info("Jarvis is polling Telegram.")
     app.run_polling(drop_pending_updates=True)
 

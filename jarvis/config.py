@@ -5,6 +5,7 @@ from __future__ import annotations
 import glob
 import os
 import shutil
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
+IS_MAC = sys.platform == "darwin"
 
 
 def _path(value: str, default: str) -> Path:
@@ -66,11 +68,16 @@ class Settings:
     eclass_base_url: str = os.getenv("ECLASS_BASE_URL", "https://eclass.srv.ualberta.ca").strip().rstrip("/")
     eclass_token: str = os.getenv("ECLASS_TOKEN", "").strip()
 
-    projects_dir: Path = _path(os.getenv("JARVIS_PROJECTS_DIR", ""), "~/Projects")
-    claude_code_bin: str | None = field(default_factory=_find_claude_code)
-    inbox_dir: Path = _path(os.getenv("JARVIS_INBOX_DIR", ""), "~/Downloads/jarvis_inbox")
     # JARVIS_DATA_DIR wins; hosting platforms such as Livops set DATA_DIR to their persistent folder.
     data_dir: Path = _path(os.getenv("JARVIS_DATA_DIR") or os.getenv("DATA_DIR", ""), str(ROOT / "data"))
+    # On the Mac these default to the usual home folders; on a server they live under the data dir.
+    projects_dir: Path = _path(os.getenv("JARVIS_PROJECTS_DIR", ""),
+                               "~/Projects" if IS_MAC else str(data_dir / "projects"))
+    claude_code_bin: str | None = field(default_factory=_find_claude_code)
+    inbox_dir: Path = _path(os.getenv("JARVIS_INBOX_DIR", ""),
+                            "~/Downloads/jarvis_inbox" if IS_MAC else str(data_dir / "inbox"))
+    # Optional health endpoint for hosts that require a listening port (set automatically by most PaaS).
+    port: int | None = int(os.environ["PORT"]) if os.getenv("PORT", "").strip().isdigit() else None
 
     # Telegram's cloud Bot API: bots download up to 20 MB and upload up to 50 MB.
     # A local Bot API server allows up to 2000 MB both ways.

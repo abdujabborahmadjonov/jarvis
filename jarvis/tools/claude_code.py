@@ -18,7 +18,8 @@ async def list_projects(args: dict[str, Any], ctx: ToolContext) -> str:
 
 async def run_claude_code(args: dict[str, Any], ctx: ToolContext) -> str:
     if not settings.claude_code_bin:
-        return "Claude Code is not installed. Install it or set CLAUDE_CODE_BIN in .env."
+        return ("run_claude_code is not available here: Claude Code is not installed on this host "
+                "(on the Linux server it never is; use the Mac instance, or set CLAUDE_CODE_BIN).")
     project = settings.projects_dir / args["project"]
     if not project.is_dir():
         return f"No such project: {project}"

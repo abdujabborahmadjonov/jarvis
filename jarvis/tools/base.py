@@ -67,10 +67,14 @@ async def run_process(
         # Own process group, so a timeout can kill the command's children too, not just the shell.
         start_new_session=True,
     )
-    if shell:
-        proc = await asyncio.create_subprocess_shell(args[0], **kwargs)
-    else:
-        proc = await asyncio.create_subprocess_exec(*args, **kwargs)
+    try:
+        if shell:
+            proc = await asyncio.create_subprocess_shell(args[0], **kwargs)
+        else:
+            proc = await asyncio.create_subprocess_exec(*args, **kwargs)
+    except FileNotFoundError:
+        # e.g. macOS-only binaries (sips, screencapture, osascript) on the Linux server
+        return 127, f"`{args[0]}` is not available on this host."
     try:
         out, _ = await asyncio.wait_for(
             proc.communicate(input_text.encode() if input_text else None), timeout

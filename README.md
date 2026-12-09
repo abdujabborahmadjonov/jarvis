@@ -92,6 +92,23 @@ The description is what Claude reads to decide when to call it.
 - Conversations live in memory. Restarting the bot or sending `/new` starts fresh;
   long-term facts persist in `data/memory.md`.
 
+## Deploying to a server (Livops or any Docker host)
+
+The repo has a `Dockerfile` (Python 3.11, runs `python bot.py`) and a `Procfile`
+(`worker: python bot.py`). It is a polling worker and needs no web port; if the host sets
+`PORT`, a small health endpoint answers `GET /health` with `200 ok`.
+
+- Set secrets as environment variables on the host, never in the repo: `ANTHROPIC_API_KEY`,
+  `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ALLOWED_USER_IDS`, plus optional `DEEPGRAM_API_KEY`,
+  `ECLASS_ICAL_URL`, `ECLASS_TOKEN` and the other settings in `.env.example`.
+- State goes to `JARVIS_DATA_DIR`, else `DATA_DIR` (the Docker image sets `/data`; mount a
+  persistent volume there). On Linux the inbox and projects folders default to
+  `<data dir>/inbox` and `<data dir>/projects`.
+- Mac-only tools (`screenshot`, `open_app`, `open_url`, `notify`) and `run_claude_code` reply
+  "not available on the server" on Linux instead of failing.
+- Only one instance can poll a bot token at a time. Stop the Mac copy, or give the server its
+  own bot token, or both will keep hitting `Conflict: terminated by other getUpdates request`.
+
 ## Next steps
 
 - Run it at login with a `launchd` plist so it is always on.
