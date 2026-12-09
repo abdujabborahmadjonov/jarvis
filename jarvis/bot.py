@@ -432,11 +432,21 @@ class Bot:
     async def _handle(self, update: Update, context: ContextTypes.DEFAULT_TYPE, text: str, spoken: bool) -> None:
         chat_id = update.effective_chat.id
         lock = self.locks.setdefault(chat_id, asyncio.Lock())
+
+        # Jarvis is busy with this chat: hand the message to the running turn instead of queuing it.
+        if lock.locked() and self.agent.enqueue(chat_id, text):
+            await update.message.reply_text("Got it, folding that in.")
+            return
+
         async with lock:
             ctx = TelegramContext(update, context, self.pending)
             typing = asyncio.create_task(_keep_typing(ctx))
             try:
                 reply = await self.agent.run(chat_id, text, ctx)
+                # Anything that slipped in after the last tool round gets its own pass.
+                while (late := self.agent.take_pending(chat_id)):
+                    await send_markdown(context.bot, chat_id, reply)
+                    reply = await self.agent.run(chat_id, "\n".join(late), ctx)
             except Exception as e:
                 log.exception("agent failed")
                 reply = f"Something went wrong: {type(e).__name__}: {e}"

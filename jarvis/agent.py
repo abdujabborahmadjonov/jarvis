@@ -34,6 +34,11 @@ genuinely ambiguous; otherwise make the sensible choice and say what you did.
 Some tools pause for the user's approval before running. If the user declines,
 accept it and suggest an alternative if there is one.
 
+The user may send new messages while you are in the middle of a task; they arrive
+marked "sent while you were working". Treat them as live instructions: fold a new
+request into what you are doing, change course if they correct you, or stop if they
+say stop. Cover everything they asked in your final reply.
+
 Environment:
 - Projects directory: {projects_dir}
 - Inbox for files the user sends you: {inbox_dir}
@@ -49,6 +54,8 @@ class Agent:
         self.client = anthropic.AsyncAnthropic()
         self.tools: dict[str, Tool] = {t.name: t for t in all_tools()}
         self._threads: dict[Any, anthropic.lib.threads.BetaAsyncMessageThread] = {}
+        self._running: set[Any] = set()
+        self._pending: dict[Any, list[str]] = {}
 
     # -- conversation management -------------------------------------------------
 
@@ -95,7 +102,35 @@ class Agent:
             content = f"[{now}] {content}"
         thread.append({"role": "user", "content": content})
 
+        self._running.add(chat_id)
+        try:
+            return await self._loop(chat_id, thread, ctx)
+        finally:
+            self._running.discard(chat_id)
+
+    # -- multitasking: messages that arrive mid-turn ------------------------------
+
+    def is_running(self, chat_id: Any) -> bool:
+        return chat_id in self._running
+
+    def enqueue(self, chat_id: Any, text: str) -> bool:
+        """Hand a message to a turn already running for this chat. Returns False if none is."""
+        if chat_id not in self._running:
+            return False
+        self._pending.setdefault(chat_id, []).append(text)
+        return True
+
+    def take_pending(self, chat_id: Any) -> list[str]:
+        return self._pending.pop(chat_id, [])
+
+    def _inject_pending(self, chat_id: Any, thread) -> None:
+        for text in self.take_pending(chat_id):
+            now = dt.datetime.now().strftime("%H:%M")
+            thread.append({"role": "user", "content": f"[{now}, sent while you were working] {text}"})
+
+    async def _loop(self, chat_id: Any, thread, ctx: ToolContext) -> str:
         for _ in range(30):
+            self._inject_pending(chat_id, thread)
             reply: BetaMessage = await thread.send()
 
             if reply.stop_reason == "refusal":

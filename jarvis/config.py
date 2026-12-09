@@ -34,8 +34,8 @@ class Settings:
         int(x) for x in os.getenv("TELEGRAM_ALLOWED_USER_IDS", "").replace(" ", "").split(",") if x
     })
 
-    model: str = os.getenv("JARVIS_MODEL", "claude-opus-5-5").strip()
-    effort: str = os.getenv("JARVIS_EFFORT", "medium").strip()
+    model: str = os.getenv("JARVIS_MODEL", "claude-sonnet-5-5").strip()
+    effort: str = os.getenv("JARVIS_EFFORT", "max").strip()
 
     deepgram_key: str = os.getenv("DEEPGRAM_API_KEY", "").strip()
     deepgram_language: str = os.getenv("DEEPGRAM_LANGUAGE", "en").strip()
