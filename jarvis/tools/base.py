@@ -52,6 +52,14 @@ def schema(properties: dict[str, Any], required: list[str] | None = None) -> dic
     }
 
 
+_SECRET_VAR_HINTS = ("API_KEY", "TOKEN", "SECRET", "PASSWORD", "DEEPGRAM", "TELEGRAM", "ANTHROPIC")
+
+
+def _is_secret_var(name: str) -> bool:
+    name = name.upper()
+    return any(h in name for h in _SECRET_VAR_HINTS)
+
+
 async def run_process(
     args: list[str],
     cwd: str | Path | None = None,
@@ -59,9 +67,15 @@ async def run_process(
     input_text: str | None = None,
     shell: bool = False,
 ) -> tuple[int, str]:
-    """Run a command, return (exit_code, combined stdout+stderr)."""
+    """Run a command, return (exit_code, combined stdout+stderr).
+
+    Child processes get a copy of the environment WITHOUT Jarvis's own secrets, so a shell
+    command or a Claude Code run can never spend on the API key or talk to the bot's Telegram.
+    """
+    env = {k: v for k, v in os.environ.items() if not _is_secret_var(k)}
     kwargs = dict(
         cwd=cwd,
+        env=env,
         stdin=asyncio.subprocess.PIPE if input_text else asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
         # Own process group, so a timeout can kill the command's children too, not just the shell.
