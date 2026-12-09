@@ -512,6 +512,17 @@ def main() -> None:
             .local_mode(True)
         )
         log.info("Using local Bot API server at %s", settings.telegram_api_url)
+    if settings.calls_server_here:
+        # The phone-call server (Twilio webhooks + media stream) runs on the bot's event loop.
+        from .calls.server import server as call_server
+
+        async def _start_calls(_app) -> None:
+            await call_server.start(settings.calls_port)
+
+        async def _stop_calls(_app) -> None:
+            await call_server.stop()
+
+        builder = builder.post_init(_start_calls).post_shutdown(_stop_calls)
     app = builder.build()
     app.add_handler(CommandHandler("start", bot.cmd_start))
     app.add_handler(CommandHandler("help", bot.cmd_help))
@@ -520,7 +531,7 @@ def main() -> None:
     app.add_handler(MessageHandler(filters.VOICE, bot.on_voice))
     app.add_handler(MessageHandler(FILE_FILTER, bot.on_file))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, bot.on_text))
-    if settings.port:
+    if not settings.calls_server_here and settings.port:
         from . import health
         health.start(settings.port)
     log.info("Jarvis is polling Telegram.")

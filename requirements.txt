@@ -3,3 +3,4 @@ python-telegram-bot[job-queue]>=22.0
 python-dotenv>=1.0
 httpx>=0.27
 icalendar>=6.0
+aiohttp>=3.9

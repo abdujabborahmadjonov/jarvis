@@ -11,10 +11,10 @@ from .base import Tool
 
 
 def all_tools() -> list[Tool]:
-    from . import eclass, files, mac, memory_tools, reminders, shell
+    from . import calls, eclass, files, mac, memory_tools, reminders, shell
 
     tools: list[Tool] = []
-    for module in (shell, files, memory_tools, reminders, eclass, mac):
+    for module in (shell, files, memory_tools, reminders, eclass, mac, calls):
         tools.extend(module.TOOLS)
     names = [t.name for t in tools]
     assert len(names) == len(set(names)), f"duplicate tool names: {names}"

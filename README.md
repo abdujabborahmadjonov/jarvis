@@ -68,6 +68,7 @@ Telegram / CLI  ──▶  jarvis/agent.py  ──▶  Claude (thread per chat)
 | open_app, open_url, notify | macOS actions | No |
 | screenshot | Capture screen, send it, and look at it | No |
 | remember, recall | Long-term memory | No |
+| call_contact, add_contact, list_contacts | Phone calls on your behalf via Twilio + Deepgram | call_contact |
 | set_reminder | Message you after a delay | No |
 | eclass_upcoming | Deadlines from the eClass calendar export | No |
 
@@ -103,6 +104,28 @@ The repo has a `Dockerfile` (Python 3.11, runs `python bot.py`) and a `Procfile`
   "not available on the server" on Linux instead of failing.
 - Only one instance can poll a bot token at a time. Stop the Mac copy, or give the server its
   own bot token, or both will keep hitting `Conflict: terminated by other getUpdates request`.
+
+## Phone calls (optional)
+
+Say "call Dad and ask if he's free on Sunday" and Jarvis dials through Twilio, talks with
+Deepgram's Voice Agent (Claude on the phone), and sends you the transcript. It always opens
+with "this is Jarvis, <your name>'s AI assistant" and never pretends to be you. Every call
+needs your Approve tap first.
+
+Setup:
+
+1. Create a Twilio account, buy a number with Voice, and (on a trial account) verify the
+   numbers you want to call. Put `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and
+   `TWILIO_FROM_NUMBER` in `.env`, plus `JARVIS_USER_NAME`.
+2. Twilio must reach the call server over HTTPS. Set `CALLS_PUBLIC_URL`:
+   - on your Mac: run a tunnel such as `ngrok http 8765` and use its https URL;
+   - in the cloud: deploy `python -m jarvis.calls` as a web service and use its URL. Then give
+     the bot `CALLS_SERVER_URL` (that service's URL) and the same `CALLS_SECRET` on both.
+3. Save contacts by telling Jarvis "save Dad's number +998...", or use `add_contact`.
+
+Calls are in English by default (`CALLS_SPEAK_MODEL` voices are English). Asking for another
+language switches speech recognition to the multilingual model but keeps an English voice.
+Each call costs Twilio per-minute rates plus Deepgram Voice Agent (about 5 cents a minute).
 
 ## Next steps
 

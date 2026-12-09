@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import secrets
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,6 +60,38 @@ class Settings:
                             "~/Downloads/jarvis_inbox" if IS_MAC else str(data_dir / "inbox"))
     # Optional health endpoint for hosts that require a listening port (set automatically by most PaaS).
     port: int | None = int(os.environ["PORT"]) if os.getenv("PORT", "").strip().isdigit() else None
+
+    # Who Jarvis speaks for when it introduces itself on a phone call.
+    user_name: str = os.getenv("JARVIS_USER_NAME", "my user").strip()
+
+    # --- Phone calls (Twilio + Deepgram Voice Agent) ---
+    twilio_sid: str = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
+    twilio_token: str = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
+    twilio_from: str = os.getenv("TWILIO_FROM_NUMBER", "").strip()
+    # Where Twilio can reach the call server, e.g. https://jarvis-calls.example.com (no trailing slash).
+    calls_public_url: str = os.getenv("CALLS_PUBLIC_URL", "").strip().rstrip("/")
+    calls_port: int = int(os.getenv("CALLS_PORT") or os.getenv("PORT") or "8765")
+    # Where the bot's call tool talks to the call server (same process by default).
+    calls_server_url: str = os.getenv("CALLS_SERVER_URL", "").strip().rstrip("/") or f"http://127.0.0.1:{calls_port}"
+    # Shared secret between bot and call server. Set it when they run as separate services.
+    calls_secret: str = os.getenv("CALLS_SECRET", "").strip() or secrets.token_hex(16)
+    calls_think_model: str = os.getenv("CALLS_THINK_MODEL", "claude-sonnet-5").strip()
+    calls_listen_model: str = os.getenv("CALLS_LISTEN_MODEL", "flux-general-en").strip()
+    calls_speak_model: str = os.getenv("CALLS_SPEAK_MODEL", "flux-alexis-en").strip()
+    calls_max_minutes: float = float(os.getenv("CALLS_MAX_MINUTES", "10"))
+    calls_goodbye_seconds: float = float(os.getenv("CALLS_GOODBYE_SECONDS", "4"))
+
+    def calls_missing(self) -> list[str]:
+        """Names of the settings still needed before Jarvis can place calls."""
+        need = {"TWILIO_ACCOUNT_SID": self.twilio_sid, "TWILIO_AUTH_TOKEN": self.twilio_token,
+                "TWILIO_FROM_NUMBER": self.twilio_from, "CALLS_PUBLIC_URL": self.calls_public_url,
+                "DEEPGRAM_API_KEY": self.deepgram_key}
+        return [k for k, v in need.items() if not v]
+
+    @property
+    def calls_server_here(self) -> bool:
+        """Run the call server inside the bot process: configured, and no external server named."""
+        return not self.calls_missing() and not os.getenv("CALLS_SERVER_URL", "").strip()
 
     # Telegram's cloud Bot API: bots download up to 20 MB and upload up to 50 MB.
     # A local Bot API server allows up to 2000 MB both ways.
