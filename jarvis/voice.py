@@ -39,6 +39,8 @@ async def speak(text: str) -> bytes:
     if len(text) > TTS_CHAR_LIMIT:
         text = text[: TTS_CHAR_LIMIT - 1].rsplit(" ", 1)[0] + "…"
     params = {"model": settings.deepgram_voice, "encoding": "opus", "container": "ogg"}
+    if settings.deepgram_tts_speed and settings.deepgram_tts_speed != "1":
+        params["speed"] = settings.deepgram_tts_speed
     r = await http().post(TTS_URL, params=params, headers=_headers("application/json"), json={"text": text},
                           timeout=TIMEOUT)
     r.raise_for_status()

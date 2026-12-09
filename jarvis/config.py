@@ -56,7 +56,8 @@ class Settings:
     deepgram_key: str = os.getenv("DEEPGRAM_API_KEY", "").strip()
     deepgram_language: str = os.getenv("DEEPGRAM_LANGUAGE", "en").strip()
     deepgram_stt_model: str = os.getenv("DEEPGRAM_STT_MODEL", "nova-3").strip()
-    deepgram_voice: str = os.getenv("DEEPGRAM_TTS_VOICE", "aura-2-draco-en").strip()
+    deepgram_voice: str = os.getenv("DEEPGRAM_TTS_VOICE", "aura-2-arcas-en").strip()
+    deepgram_tts_speed: str = os.getenv("DEEPGRAM_TTS_SPEED", "1.2").strip()
     voice_replies: bool = _bool(os.getenv("JARVIS_VOICE_REPLIES"), True)
 
     approval_mode: str = os.getenv("JARVIS_APPROVAL", "ask").strip().lower()
@@ -68,7 +69,8 @@ class Settings:
     projects_dir: Path = _path(os.getenv("JARVIS_PROJECTS_DIR", ""), "~/Projects")
     claude_code_bin: str | None = field(default_factory=_find_claude_code)
     inbox_dir: Path = _path(os.getenv("JARVIS_INBOX_DIR", ""), "~/Downloads/jarvis_inbox")
-    data_dir: Path = _path(os.getenv("JARVIS_DATA_DIR", ""), str(ROOT / "data"))
+    # JARVIS_DATA_DIR wins; hosting platforms such as Livops set DATA_DIR to their persistent folder.
+    data_dir: Path = _path(os.getenv("JARVIS_DATA_DIR") or os.getenv("DATA_DIR", ""), str(ROOT / "data"))
 
     # Telegram's cloud Bot API: bots download up to 20 MB and upload up to 50 MB.
     # A local Bot API server allows up to 2000 MB both ways.
