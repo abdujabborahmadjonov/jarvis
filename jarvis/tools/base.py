@@ -70,7 +70,7 @@ async def run_process(
     """Run a command, return (exit_code, combined stdout+stderr).
 
     Child processes get a copy of the environment WITHOUT Jarvis's own secrets, so a shell
-    command or a Claude Code run can never spend on the API key or talk to the bot's Telegram.
+    command can never spend on the API key or talk to the bot's Telegram.
     """
     env = {k: v for k, v in os.environ.items() if not _is_secret_var(k)}
     kwargs = dict(

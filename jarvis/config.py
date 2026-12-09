@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import glob
 import os
-import shutil
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -25,22 +23,6 @@ def _bool(value: str | None, default: bool) -> bool:
         return default
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
-
-def _find_claude_code() -> str | None:
-    explicit = os.getenv("CLAUDE_CODE_BIN", "").strip()
-    if explicit:
-        return os.path.expanduser(explicit)
-    found = shutil.which("claude")
-    if found:
-        return found
-    # Claude Code bundled with the Claude desktop app (newest version first).
-    bundled = sorted(
-        glob.glob(os.path.expanduser(
-            "~/Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude"
-        )),
-        reverse=True,
-    )
-    return bundled[0] if bundled else None
 
 
 @dataclass
@@ -73,7 +55,6 @@ class Settings:
     # On the Mac these default to the usual home folders; on a server they live under the data dir.
     projects_dir: Path = _path(os.getenv("JARVIS_PROJECTS_DIR", ""),
                                "~/Projects" if IS_MAC else str(data_dir / "projects"))
-    claude_code_bin: str | None = field(default_factory=_find_claude_code)
     inbox_dir: Path = _path(os.getenv("JARVIS_INBOX_DIR", ""),
                             "~/Downloads/jarvis_inbox" if IS_MAC else str(data_dir / "inbox"))
     # Optional health endpoint for hosts that require a listening port (set automatically by most PaaS).

@@ -2,8 +2,7 @@
 
 A personal assistant for your Mac that you talk to through Telegram, built on Claude.
 Send text, voice notes, or files. It runs commands, opens apps, takes screenshots,
-reads your eClass deadlines, sets reminders, remembers things, and can hand coding
-tasks to Claude Code in one of your projects.
+reads your eClass deadlines, sets reminders, remembers things.
 
 ## Setup
 
@@ -71,7 +70,6 @@ Telegram / CLI  ──▶  jarvis/agent.py  ──▶  Claude (thread per chat)
 | remember, recall | Long-term memory | No |
 | set_reminder | Message you after a delay | No |
 | eclass_upcoming | Deadlines from the eClass calendar export | No |
-| list_projects, run_claude_code | Delegate coding to Claude Code | Yes |
 
 `JARVIS_APPROVAL=auto` turns the prompts off. Don't do that on a bot other people can reach.
 
@@ -85,9 +83,6 @@ The description is what Claude reads to decide when to call it.
 ## Notes
 
 - Screenshots need Screen Recording permission for whatever runs Python (Terminal, iTerm).
-- `run_claude_code` runs `claude -p` with `--permission-mode acceptEdits`: it can edit files
-  in the project but still needs approval for shell commands, so some tasks will stop early.
-  Change the flag in `jarvis/tools/claude_code.py` if you want more autonomy.
 - `ECLASS_TOKEN` is read but not used yet. The calendar export URL is enough for deadlines.
 - Conversations live in memory. Restarting the bot or sending `/new` starts fresh;
   long-term facts persist in `data/memory.md`.
@@ -104,7 +99,7 @@ The repo has a `Dockerfile` (Python 3.11, runs `python bot.py`) and a `Procfile`
 - State goes to `JARVIS_DATA_DIR`, else `DATA_DIR` (the Docker image sets `/data`; mount a
   persistent volume there). On Linux the inbox and projects folders default to
   `<data dir>/inbox` and `<data dir>/projects`.
-- Mac-only tools (`screenshot`, `open_app`, `open_url`, `notify`) and `run_claude_code` reply
+- Mac-only tools (`screenshot`, `open_app`, `open_url`, `notify`) reply
   "not available on the server" on Linux instead of failing.
 - Only one instance can poll a bot token at a time. Stop the Mac copy, or give the server its
   own bot token, or both will keep hitting `Conflict: terminated by other getUpdates request`.
